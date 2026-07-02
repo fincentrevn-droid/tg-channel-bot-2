@@ -1,0 +1,202 @@
+Good progress. The dashboard looks good, but I need to make sure this project is prepared as a separate Railway production project, not just a Replit app.
+
+Important:
+Do not modify the old TONKOFF project.
+Do not connect this project to TONKOFF Railway.
+Do not use @tonkoff_crypto.
+Do not use TONKOFF database.
+Do not deploy this as a Replit-hosted production app.
+
+This second bot must be a fully independent project that will be deployed to Railway from GitHub.
+
+Please do a Railway-readiness pass.
+
+Requirements:
+
+1. GitHub
+
+* Push this project to a new separate GitHub repository.
+* Do not connect it to the old TONKOFF repo.
+* Repository name should be unique for this second channel.
+* Do not commit .env, secrets, API keys, Telegram tokens, or session files.
+* Include .env.example.
+
+2. Railway deployment
+   Prepare the project for Railway deployment.
+
+Add or verify:
+
+* railway.json
+* correct build command
+* correct start command
+* health check endpoint
+* README section: Railway deployment
+
+The app must run as one Railway service.
+
+Do not require Replit hosting.
+Do not require Replit-specific services.
+Do not use Replit Database in production.
+Do not use Replit-only environment features.
+
+3. Environment variables
+
+Make sure .env.example includes placeholders:
+
+CHANNEL_NAME=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHANNEL_ID=
+
+REVIEW_CHAT_ID=312695586
+OWNER_TELEGRAM_ID=312695586
+
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-5.4-mini
+
+TELEGRAM_API_ID=
+TELEGRAM_API_HASH=
+TELEGRAM_STRING_SESSION=
+
+AUTO_PUBLISH=false
+POSTING_REQUIRES_APPROVAL=true
+
+MAX_SOURCE_AGE_HOURS=48
+QUALITY_CHECK_MIN_SCORE=85
+
+POSTING_TIMEZONE=Europe/Kyiv
+POSTING_START_TIME=09:00
+POSTING_END_TIME=23:30
+NIGHT_PAUSE_ENABLED=true
+NIGHT_PAUSE_START=00:00
+NIGHT_PAUSE_END=08:30
+
+MIN_AUTO_POSTS_PER_DAY=6
+MAX_AUTO_POSTS_PER_DAY=8
+TARGET_AUTO_POSTS_PER_DAY=7
+
+ENABLE_AI_QUALITY_CHECK=true
+ENABLE_COST_GUARD=true
+SOURCE_ONLY_MODE=true
+REQUIRE_SOURCE_FOR_POST=true
+ALLOW_AI_ONLY_POSTS=false
+
+4. Source-only generation
+
+Make sure the bot does not invent posts.
+
+Posts must be generated only from real sources:
+
+* Telegram source channels
+* approved RSS sources only if enabled
+
+If there are no fresh source posts, do not generate filler.
+
+5. Freshness filter
+
+Use only source posts that are not older than 48 hours.
+
+MAX_SOURCE_AGE_HOURS=48
+
+This applies to:
+
+* Telegram sources
+* RSS sources
+* secondary sources
+
+6. Quality control
+
+Auto-publish only posts with:
+
+quality_score >= 85
+confidence = medium or high
+source_used=true
+generated_from_source=true
+safety_check_passed=true
+formatting_check_passed=true
+
+If QC is below 85:
+
+* rewrite once if allowed
+* check again
+* if still below 85, do not auto-publish
+
+7. Telegram reader account
+
+This project must support Telegram source reading through Telethon.
+
+Required env:
+TELEGRAM_API_ID=
+TELEGRAM_API_HASH=
+TELEGRAM_STRING_SESSION=
+
+The reader account is separate from the bot account.
+
+Bot account:
+
+* sends review messages
+* handles buttons
+* publishes posts
+
+Reader account:
+
+* only reads Telegram source channels
+
+8. Media support
+
+If a source Telegram post has a photo, the generated post should support publishing with that photo.
+
+If media fails:
+
+* fallback to text-only
+* do not crash
+
+9. Formatting
+
+Generated posts must look like real Telegram posts:
+
+* clear hook
+* paragraphs
+* not one text wall
+* no source metadata in public post
+* no “в источнике пишут”
+* no “[SHORT]”
+* no “Черновик”
+* no long dash “—”
+
+10. Auto-publishing
+
+Default must be safe:
+
+AUTO_PUBLISH=false
+POSTING_REQUIRES_APPROVAL=true
+
+I will enable auto-publish only after testing.
+
+11. README
+
+Update README with:
+
+* local setup
+* generating TELEGRAM_STRING_SESSION
+* Railway deployment
+* required env vars
+* webhook setup
+* separate bot vs reader account explanation
+* how to connect the second Telegram channel
+* how to keep this project independent from TONKOFF
+
+12. Final check
+
+After this, tell me clearly:
+
+* Is this project ready for Railway?
+* What is the GitHub repo link?
+* What build command should Railway use?
+* What start command should Railway use?
+* What env variables are required?
+* Does it use any Replit-only features?
+* Does it have any TONKOFF hardcoded values left?
+
+Do not add unrelated features.
+Do not rebuild everything.
+Just make this second project clean, independent, and Railway-ready.

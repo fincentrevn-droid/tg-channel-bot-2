@@ -1,0 +1,1 @@
+- [Telegram bot project](telegram-bot.md) — second-channel bot template; schema/env/mutation quirks worth remembering

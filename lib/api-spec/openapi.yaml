@@ -1,0 +1,665 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Telegram auto-posting bot API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: bot
+    description: Bot control and status
+  - name: posts
+    description: Post queue management
+  - name: sources
+    description: Telegram source channels
+  - name: settings
+    description: Bot configuration
+  - name: logs
+    description: Activity logs
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /bot/status:
+    get:
+      operationId: getBotStatus
+      tags: [bot]
+      summary: Get bot runtime status and today's stats
+      responses:
+        "200":
+          description: Bot status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotStatus"
+
+  /bot/start:
+    post:
+      operationId: startBot
+      tags: [bot]
+      summary: Start the bot scheduler
+      responses:
+        "200":
+          description: Bot started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotControlResult"
+
+  /bot/stop:
+    post:
+      operationId: stopBot
+      tags: [bot]
+      summary: Stop the bot scheduler
+      responses:
+        "200":
+          description: Bot stopped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotControlResult"
+
+  /bot/fetch:
+    post:
+      operationId: triggerFetch
+      tags: [bot]
+      summary: Manually trigger source fetching
+      responses:
+        "200":
+          description: Fetch triggered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotControlResult"
+
+  /bot/generate:
+    post:
+      operationId: triggerGenerate
+      tags: [bot]
+      summary: Manually trigger post generation from fetched sources
+      responses:
+        "200":
+          description: Generation triggered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotControlResult"
+
+  /posts:
+    get:
+      operationId: listPosts
+      tags: [posts]
+      summary: List posts with optional status filter
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, published, rejected]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of posts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostList"
+
+  /posts/{id}:
+    get:
+      operationId: getPost
+      tags: [posts]
+      summary: Get a single post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+        "404":
+          description: Not found
+    delete:
+      operationId: deletePost
+      tags: [posts]
+      summary: Delete a post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+
+  /posts/{id}/approve:
+    post:
+      operationId: approvePost
+      tags: [posts]
+      summary: Approve a pending post (queues it for publishing)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovePostInput"
+      responses:
+        "200":
+          description: Post approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+
+  /posts/{id}/reject:
+    post:
+      operationId: rejectPost
+      tags: [posts]
+      summary: Reject a pending post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+
+  /posts/{id}/publish:
+    post:
+      operationId: publishPost
+      tags: [posts]
+      summary: Immediately publish an approved post to Telegram
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Post published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+
+  /posts/stats:
+    get:
+      operationId: getPostStats
+      tags: [posts]
+      summary: Get post counts by status and daily publishing stats
+      responses:
+        "200":
+          description: Post statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostStats"
+
+  /sources:
+    get:
+      operationId: listSources
+      tags: [sources]
+      summary: List all configured source channels
+      responses:
+        "200":
+          description: List of sources
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Source"
+    post:
+      operationId: createSource
+      tags: [sources]
+      summary: Add a new source channel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceInput"
+      responses:
+        "201":
+          description: Source created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+
+  /sources/{id}:
+    get:
+      operationId: getSource
+      tags: [sources]
+      summary: Get a source channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+    patch:
+      operationId: updateSource
+      tags: [sources]
+      summary: Update a source channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceUpdate"
+      responses:
+        "200":
+          description: Updated source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Source"
+    delete:
+      operationId: deleteSource
+      tags: [sources]
+      summary: Remove a source channel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+
+  /sources/{id}/check:
+    post:
+      operationId: checkSource
+      tags: [sources]
+      summary: Manually trigger a fetch for a specific source
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Check triggered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotControlResult"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get all bot settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update bot settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsInput"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /logs:
+    get:
+      operationId: listLogs
+      tags: [logs]
+      summary: List recent activity log entries
+      parameters:
+        - name: level
+          in: query
+          schema:
+            type: string
+            enum: [info, warn, error]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+      responses:
+        "200":
+          description: Log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LogEntry"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    BotStatus:
+      type: object
+      required: [running, schedulerActive, postsToday, postsTarget, pendingApproval, lastFetchAt, lastPublishedAt, nightPauseActive, channelName, channelId]
+      properties:
+        running:
+          type: boolean
+        schedulerActive:
+          type: boolean
+        postsToday:
+          type: integer
+        postsTarget:
+          type: integer
+        pendingApproval:
+          type: integer
+        lastFetchAt:
+          type: ["string", "null"]
+          format: date-time
+        lastPublishedAt:
+          type: ["string", "null"]
+          format: date-time
+        nightPauseActive:
+          type: boolean
+        channelName:
+          type: string
+        channelId:
+          type: string
+        autoPublish:
+          type: boolean
+
+    BotControlResult:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+
+    Post:
+      type: object
+      required: [id, status, generatedText, qualityScore, createdAt]
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+          enum: [pending, approved, published, rejected]
+        generatedText:
+          type: string
+        editedText:
+          type: ["string", "null"]
+        qualityScore:
+          type: integer
+        sourceChannel:
+          type: ["string", "null"]
+        sourceMessageId:
+          type: ["integer", "null"]
+        sourceText:
+          type: ["string", "null"]
+        mediaUrl:
+          type: ["string", "null"]
+        telegramMessageId:
+          type: ["integer", "null"]
+        publishedAt:
+          type: ["string", "null"]
+          format: date-time
+        rejectedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PostList:
+      type: object
+      required: [posts, total]
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Post"
+        total:
+          type: integer
+
+    ApprovePostInput:
+      type: object
+      properties:
+        editedText:
+          type: string
+
+    PostStats:
+      type: object
+      required: [pending, approved, published, rejected, todayPublished, weekPublished]
+      properties:
+        pending:
+          type: integer
+        approved:
+          type: integer
+        published:
+          type: integer
+        rejected:
+          type: integer
+        todayPublished:
+          type: integer
+        weekPublished:
+          type: integer
+
+    Source:
+      type: object
+      required: [id, channelUsername, displayName, enabled, createdAt]
+      properties:
+        id:
+          type: integer
+        channelUsername:
+          type: string
+        displayName:
+          type: string
+        enabled:
+          type: boolean
+        lastCheckedAt:
+          type: ["string", "null"]
+          format: date-time
+        postsContributed:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    SourceInput:
+      type: object
+      required: [channelUsername, displayName]
+      properties:
+        channelUsername:
+          type: string
+        displayName:
+          type: string
+        enabled:
+          type: boolean
+
+    SourceUpdate:
+      type: object
+      properties:
+        channelUsername:
+          type: string
+        displayName:
+          type: string
+        enabled:
+          type: boolean
+
+    Settings:
+      type: object
+      required: [autoPublish, postingRequiresApproval, maxSourceAgeHours, qualityCheckMinScore, postingTimezone, postingStartTime, postingEndTime, nightPauseEnabled, nightPauseStart, nightPauseEnd, minAutoPostsPerDay, maxAutoPostsPerDay, targetAutoPostsPerDay, aiPrompt, openaiModel]
+      properties:
+        autoPublish:
+          type: boolean
+        postingRequiresApproval:
+          type: boolean
+        maxSourceAgeHours:
+          type: integer
+        qualityCheckMinScore:
+          type: integer
+        postingTimezone:
+          type: string
+        postingStartTime:
+          type: string
+        postingEndTime:
+          type: string
+        nightPauseEnabled:
+          type: boolean
+        nightPauseStart:
+          type: string
+        nightPauseEnd:
+          type: string
+        minAutoPostsPerDay:
+          type: integer
+        maxAutoPostsPerDay:
+          type: integer
+        targetAutoPostsPerDay:
+          type: integer
+        aiPrompt:
+          type: string
+        openaiModel:
+          type: string
+
+    SettingsInput:
+      type: object
+      properties:
+        autoPublish:
+          type: boolean
+        postingRequiresApproval:
+          type: boolean
+        maxSourceAgeHours:
+          type: integer
+        qualityCheckMinScore:
+          type: integer
+        postingTimezone:
+          type: string
+        postingStartTime:
+          type: string
+        postingEndTime:
+          type: string
+        nightPauseEnabled:
+          type: boolean
+        nightPauseStart:
+          type: string
+        nightPauseEnd:
+          type: string
+        minAutoPostsPerDay:
+          type: integer
+        maxAutoPostsPerDay:
+          type: integer
+        targetAutoPostsPerDay:
+          type: integer
+        aiPrompt:
+          type: string
+        openaiModel:
+          type: string
+
+    LogEntry:
+      type: object
+      required: [id, level, message, createdAt]
+      properties:
+        id:
+          type: integer
+        level:
+          type: string
+          enum: [info, warn, error]
+        message:
+          type: string
+        meta:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    DeleteResult:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
